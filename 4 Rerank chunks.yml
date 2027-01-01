@@ -1,0 +1,49 @@
+info:
+  name: 4 Rerank chunks
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/v1/rerank"
+  body:
+    type: json
+    data: |-
+      {
+        "model": "bge-reranker",
+        "query": "How long do I have to send something back?",
+        "documents": [
+          "method. The item must be unused and in its original box. Standard delivery takes 3",
+          "Refunds are accepted within 30 days of purchase. Refunds are paid to the original payment",
+          "link by email when the parcel leaves our warehouse. Passwords must contain at least 12"
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const chunks = req.getBody().documents;
+        const results = [...res.getBody().results].sort((a, b) => b.relevance_score - a.relevance_score);
+
+        // Best chunk first; scores show up as test names.
+        results.forEach((r, i) => {
+          test(`#${i + 1}  ${r.relevance_score.toFixed(2)}  "${chunks[r.index]}"`, () => {
+            expect(r.relevance_score).to.be.a("number");
+          });
+        });
+
+        test("every chunk has a score", () => {
+          expect(results.length).to.equal(chunks.length);
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5

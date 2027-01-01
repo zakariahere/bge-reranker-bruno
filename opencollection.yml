@@ -1,0 +1,28 @@
+opencollection: 1.0.0
+
+info:
+  name: bge-reranker
+
+request:
+  variables:
+    - name: baseUrl
+      value: http://127.0.0.1:8087
+
+docs:
+  content: |-
+    Local bge-reranker-v2-m3 model on llama-server. It reads a question and a chunk together and returns one score per chunk.
+
+    Scores are not cosines: they can be negative or above 1. Only compare scores that answer the same question.
+
+    Start the server:
+
+    ```
+    llama-server -m 'PATH\TO\bge-reranker-v2-m3-Q8_0.gguf' --alias bge-reranker --rerank --device none --host 127.0.0.1 --port 8087
+    ```
+  type: text/markdown
+bundled: false
+extensions:
+  bruno:
+    ignore:
+      - node_modules
+      - .git

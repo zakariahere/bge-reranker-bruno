@@ -1,0 +1,49 @@
+info:
+  name: 5 One missing word
+  type: http
+  seq: 5
+
+http:
+  method: POST
+  url: "{{baseUrl}}/v1/rerank"
+  body:
+    type: json
+    data: |-
+      {
+        "model": "bge-reranker",
+        "query": "Can I return an item I already used?",
+        "documents": [
+          "Refunds are accepted within 30 days of purchase. Refunds are paid to the original payment",
+          "method. The item must be unused and in its original box. Standard delivery takes 3",
+          "Refunds: method. The item must be unused and in its original box. Standard delivery takes 3"
+        ]
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: tests
+      code: |-
+        const chunks = req.getBody().documents;
+        const results = [...res.getBody().results].sort((a, b) => b.relevance_score - a.relevance_score);
+
+        // Best chunk first; scores show up as test names.
+        results.forEach((r, i) => {
+          test(`#${i + 1}  ${r.relevance_score.toFixed(2)}  "${chunks[r.index]}"`, () => {
+            expect(r.relevance_score).to.be.a("number");
+          });
+        });
+
+        test("every chunk has a score", () => {
+          expect(results.length).to.equal(chunks.length);
+        });
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
